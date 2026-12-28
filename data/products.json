@@ -11,9 +11,7 @@
     "update_frequency": "weekly",
     "format": "json",
     "region": "us",
-    "compatible_with": ["openai", "langchain", "n8n"],
-    "rating": 4.8,
-    "reviews": 312
+    "compatible_with": ["openai", "langchain", "n8n"]
   },
   {
     "id": "prod_002",
@@ -27,9 +25,7 @@
     "update_frequency": "daily",
     "format": "text",
     "region": "eu",
-    "compatible_with": ["langchain", "zapier", "make"],
-    "rating": 4.5,
-    "reviews": 189
+    "compatible_with": ["langchain", "zapier", "make"]
   },
   {
     "id": "prod_003",
@@ -43,9 +39,7 @@
     "update_frequency": "monthly",
     "format": "json",
     "region": "us",
-    "compatible_with": ["zapier", "make", "n8n", "openai"],
-    "rating": 4.6,
-    "reviews": 241
+    "compatible_with": ["zapier", "make", "n8n", "openai"]
   },
   {
     "id": "prod_004",
@@ -59,9 +53,7 @@
     "update_frequency": "realtime",
     "format": "json",
     "region": "eu",
-    "compatible_with": ["langchain", "openai"],
-    "rating": 4.7,
-    "reviews": 98
+    "compatible_with": ["langchain", "openai"]
   },
   {
     "id": "prod_005",
@@ -75,9 +67,7 @@
     "update_frequency": "weekly",
     "format": "markdown",
     "region": "global",
-    "compatible_with": ["github", "gitlab", "langchain"],
-    "rating": 4.4,
-    "reviews": 567
+    "compatible_with": ["github", "gitlab", "langchain"]
   },
   {
     "id": "prod_006",
@@ -91,9 +81,7 @@
     "update_frequency": "monthly",
     "format": "text",
     "region": "global",
-    "compatible_with": ["zapier", "make", "n8n"],
-    "rating": 4.9,
-    "reviews": 1024
+    "compatible_with": ["zapier", "make", "n8n"]
   },
   {
     "id": "prod_007",
@@ -107,9 +95,7 @@
     "update_frequency": "daily",
     "format": "json",
     "region": "us",
-    "compatible_with": ["salesforce", "hubspot", "zapier"],
-    "rating": 4.3,
-    "reviews": 143
+    "compatible_with": ["salesforce", "hubspot", "zapier"]
   },
   {
     "id": "prod_008",
@@ -123,9 +109,7 @@
     "update_frequency": "weekly",
     "format": "json",
     "region": "eu",
-    "compatible_with": ["make", "n8n"],
-    "rating": 4.1,
-    "reviews": 76
+    "compatible_with": ["make", "n8n"]
   },
   {
     "id": "prod_009",
@@ -139,9 +123,7 @@
     "update_frequency": "realtime",
     "format": "json",
     "region": "us",
-    "compatible_with": ["datadog", "grafana", "n8n"],
-    "rating": 4.8,
-    "reviews": 208
+    "compatible_with": ["datadog", "grafana", "n8n"]
   },
   {
     "id": "prod_010",
@@ -155,9 +137,7 @@
     "update_frequency": "weekly",
     "format": "markdown",
     "region": "eu",
-    "compatible_with": ["wordpress", "webflow", "zapier"],
-    "rating": 4.2,
-    "reviews": 334
+    "compatible_with": ["wordpress", "webflow", "zapier"]
   },
   {
     "id": "prod_011",
@@ -171,9 +151,7 @@
     "update_frequency": "realtime",
     "format": "json",
     "region": "global",
-    "compatible_with": ["n8n", "zapier", "make", "langchain"],
-    "rating": 4.7,
-    "reviews": 455
+    "compatible_with": ["n8n", "zapier", "make", "langchain"]
   },
   {
     "id": "prod_012",
@@ -187,9 +165,7 @@
     "update_frequency": "realtime",
     "format": "json",
     "region": "global",
-    "compatible_with": ["zapier", "make", "n8n", "openai"],
-    "rating": 4.9,
-    "reviews": 812
+    "compatible_with": ["zapier", "make", "n8n", "openai"]
   },
   {
     "id": "prod_013",
@@ -203,9 +179,7 @@
     "update_frequency": "realtime",
     "format": "json",
     "region": "us",
-    "compatible_with": ["datadog", "grafana", "n8n", "langchain"],
-    "rating": 4.8,
-    "reviews": 367
+    "compatible_with": ["datadog", "grafana", "n8n", "langchain"]
   },
   {
     "id": "prod_014",
@@ -219,14 +193,12 @@
     "update_frequency": "realtime",
     "format": "json",
     "region": "global",
-    "compatible_with": ["zapier", "make", "langchain", "n8n"],
-    "rating": 4.5,
-    "reviews": 219
+    "compatible_with": ["zapier", "make", "langchain", "n8n"]
   },
   {
     "id": "destatis-ecommerce-index",
     "name": "German E-Commerce Revenue Index",
-    "description": "Monthly retail turnover index for online and mail-order trade in Germany (WZ08-4791, Index 2015=100). Covers nominal and real (inflation-adjusted) values from 1994 to present. Official statistics from Statistisches Bundesamt – delivered live from DBnomics on purchase.",
+    "description": "Monthly retail turnover index for online and mail-order trade in Germany (WZ08-4791, Index 2021=100). Covers nominal and real (inflation-adjusted) values from 1994 to present. Official statistics from Statistisches Bundesamt – delivered live from DBnomics on purchase.",
     "price": 9.99,
     "category": "data",
     "task": "ecommerce_index",
@@ -236,8 +208,6 @@
     "format": "json",
     "region": "de",
     "compatible_with": ["langchain", "n8n", "zapier", "make"],
-    "rating": 4.9,
-    "reviews": 14,
     "source": "© Statistisches Bundesamt (Destatis), Datenlizenz Deutschland 2.0",
     "dbnomics_dataset": "DESTATIS/45212BM002",
     "wz08_code": "WZ08-4791"
@@ -255,10 +225,8 @@
     "format": "json",
     "region": "de",
     "compatible_with": ["langchain", "n8n", "zapier", "make"],
-    "rating": 4.8,
-    "reviews": 9,
     "source": "© Statistisches Bundesamt (Destatis), Datenlizenz Deutschland 2.0",
     "dbnomics_dataset": "DESTATIS/61111BM003",
-    "coicop_categories": ["CC13-011","CC13-031","CC13-032","CC13-051","CC13-053","CC13-082","CC13-091","CC13-095"]
+    "coicop_categories": ["CC13-011", "CC13-031", "CC13-032", "CC13-051", "CC13-053", "CC13-082", "CC13-091", "CC13-095"]
   }
 ]
