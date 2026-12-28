@@ -318,6 +318,144 @@
         }
       }
     },
+    "/api/market-comparison": {
+      "get": {
+        "summary": "Compare a revenue change with the German market",
+        "description": "Compares a shop's year-on-year revenue change with German online and mail-order retail. Official Destatis data, monthly, a few weeks behind.",
+        "operationId": "compareWithMarket",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "2026-10"
+            },
+            "description": "Month in the form YYYY-MM"
+          },
+          {
+            "name": "change_pct",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "example": -5
+            },
+            "description": "Revenue change against the same month of the previous year in percent"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "food",
+                "clothing",
+                "footwear",
+                "furniture",
+                "home-textiles",
+                "household-appliances",
+                "tools-garden",
+                "phones",
+                "consumer-electronics",
+                "garden-pets-leisure",
+                "books-stationery",
+                "personal-care"
+              ]
+            },
+            "description": "Adds the consumer price change for this category"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comparison",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "comparison": {
+                      "type": "object",
+                      "properties": {
+                        "month": {
+                          "type": "string"
+                        },
+                        "compared_with": {
+                          "type": "string"
+                        },
+                        "your_change_pct": {
+                          "type": "number"
+                        },
+                        "market_change_pct": {
+                          "type": "number"
+                        },
+                        "market_change_price_adjusted_pct": {
+                          "type": "number"
+                        },
+                        "difference_points": {
+                          "type": "number"
+                        },
+                        "verdict": {
+                          "type": "string",
+                          "enum": [
+                            "below_market",
+                            "in_line",
+                            "above_market"
+                          ]
+                        },
+                        "category_prices": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "category": {
+                              "type": "string"
+                            },
+                            "coicop_code": {
+                              "type": "string"
+                            },
+                            "change_pct": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "notes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid input"
+          },
+          "404": {
+            "description": "No data for this month; the error names the latest available month"
+          },
+          "502": {
+            "description": "Statistics source not available"
+          }
+        }
+      }
+    },
     "/api/cart": {
       "post": {
         "summary": "Create a cart",
