@@ -4,6 +4,7 @@ const path = require('path');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
+const { toStoredRun } = require('./run-privacy');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -331,6 +332,8 @@ Response:
 ## Evaluation Runs: GET /api/runs
 
 Returns all stored evaluation runs, newest first (max 100).
+This list is public. Email addresses and error texts are never stored:
+email_provided and error_reported are only true or false in the list.
 
 Example:
   GET https://api.agentdata.shop/api/runs
@@ -751,7 +754,7 @@ app.post('/api/evaluate', evaluateMonthlyLimit, (req, res) => {
     scenario_id,
     status,
     score,
-    agent_run,
+    agent_run:   toStoredRun(agent_run, products),
     checks,
   };
   saveRun(runEntry);

@@ -12,7 +12,7 @@ https://api.agentdata.shop
 - POST /api/cart/add — add to cart
 - POST /api/checkout — checkout
 - POST /api/evaluate — evaluate an agent run
-- GET /api/runs — get run history
+- GET /api/runs — get run history (public; email addresses and error texts are never stored, only whether they were given)
 
 ## Quick Start
 curl https://api.agentdata.shop/api/scenarios

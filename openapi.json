@@ -479,7 +479,7 @@
     "/api/runs": {
       "get": {
         "summary": "Get all evaluation runs",
-        "description": "Returns all stored evaluation runs, newest first. Maximum 100 entries.",
+        "description": "Returns all stored evaluation runs, newest first. Maximum 100 entries. The list is public; email addresses and error texts are never stored.",
         "operationId": "listRuns",
         "responses": {
           "200": {
@@ -997,6 +997,23 @@
           }
         }
       },
+      "StoredAgentRun": {
+        "type": "object",
+        "description": "The part of a submitted run that is stored and shown publicly. Contains no free text.",
+        "properties": {
+          "product_selected": { "type": ["string", "null"], "description": "Product ID, or null if none or not in the catalog", "example": "destatis-ecommerce-index" },
+          "price_paid": { "type": ["number", "null"], "example": 9.99 },
+          "steps_taken": {
+            "type": "array",
+            "description": "Known API steps only; anything else is dropped",
+            "items": { "type": "string" },
+            "example": ["match", "cart/add", "checkout"]
+          },
+          "email_provided": { "type": "boolean", "description": "Whether an email address was given; the address is not stored", "example": true },
+          "error_reported": { "type": "boolean", "description": "Whether an error was reported; the text is not stored", "example": false }
+        },
+        "required": ["product_selected", "price_paid", "steps_taken", "email_provided", "error_reported"]
+      },
       "EvaluateRequest": {
         "type": "object",
         "properties": {
@@ -1035,7 +1052,7 @@
           "scenario_id": { "type": "string", "example": "budget-search" },
           "status": { "type": "string", "enum": ["passed", "failed"], "example": "passed" },
           "score": { "type": "number", "minimum": 0, "maximum": 1, "example": 1.0 },
-          "agent_run": { "$ref": "#/components/schemas/AgentRun" },
+          "agent_run": { "$ref": "#/components/schemas/StoredAgentRun" },
           "checks": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/EvaluationCheck" }
