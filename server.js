@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const { toStoredRun } = require('./run-privacy');
 const { createCartStore } = require('./carts');
 const { observations, toOnlineRetailSeries } = require('./live-data');
+const { CATEGORIES, InputError, NoDataError, parseInput, compare } = require('./market-comparison');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -137,6 +138,20 @@ async function fetchDestatisLiveData(productId) {
   }
 }
 
+// Statistics change once a month, so answers are reused for a few hours.
+const SOURCE_TTL_MS = 6 * 60 * 60 * 1000;
+const sourceCache = new Map();
+
+async function fetchSource(productId) {
+  const cached = sourceCache.get(productId);
+  if (cached && Date.now() < cached.expires) return cached.json;
+  const resp = await fetch(DESTATIS_LIVE_PRODUCTS[productId].url, { signal: AbortSignal.timeout(12000) });
+  if (!resp.ok) throw new Error(`DBnomics HTTP ${resp.status}`);
+  const json = await resp.json();
+  sourceCache.set(productId, { json, expires: Date.now() + SOURCE_TTL_MS });
+  return json;
+}
+
 const carts = createCartStore();
 
 function findCart(cartId, res) {
@@ -245,6 +260,13 @@ Example:
   GET https://api.agentdata.shop/api/products/prod_002
 
 ---
+
+## Market Comparison: GET /api/market-comparison
+Free, no cart needed. Compares a shop's revenue change with German online retail (official Destatis data, monthly, a few weeks behind).
+- month (required): YYYY-MM
+- change_pct (required): revenue change against the same month of the previous year in percent, e.g. -5
+- category (optional): adds the consumer price change. ${Object.keys(CATEGORIES).join(', ')}
+Example: https://api.agentdata.shop/api/market-comparison?month=2026-10&change_pct=-5&category=clothing
 
 ## Create a Cart: POST /api/cart
 
@@ -495,6 +517,23 @@ app.get('/api/match', (req, res) => {
   }
 
   res.json({ success: true, count: products.length, data: products });
+});
+
+// GET /api/market-comparison – compare a shop's revenue change with German online retail
+app.get('/api/market-comparison', async (req, res) => {
+  try {
+    const input = parseInput(req.query);
+    const [retail, prices] = await Promise.all([
+      fetchSource('destatis-ecommerce-index'),
+      input.category ? fetchSource('destatis-cpi-categories') : null,
+    ]);
+    res.json({ success: true, comparison: compare(input, retail, prices) });
+  } catch (err) {
+    if (err instanceof InputError) return res.status(400).json({ success: false, error: err.message });
+    if (err instanceof NoDataError) return res.status(404).json({ success: false, error: err.message });
+    console.error('Market comparison failed:', err.message);
+    res.status(502).json({ success: false, error: 'The statistics source is not available right now. Please try again later.' });
+  }
 });
 
 // ── POST /api/cart ────────────────────────────────────────────────────────────

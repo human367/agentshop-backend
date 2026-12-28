@@ -9,6 +9,7 @@ https://api.agentdata.shop
 - GET /api/scenarios — list test scenarios
 - GET /api/scenarios/:id — get single scenario
 - GET /api/match — find products by constraints
+- GET /api/market-comparison — compare a revenue change with German online retail
 - POST /api/cart — create your own cart
 - POST /api/cart/add — add to cart
 - POST /api/checkout — checkout
