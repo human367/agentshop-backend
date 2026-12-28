@@ -63,9 +63,7 @@
                       "update_frequency": "weekly",
                       "format": "json",
                       "region": "us",
-                      "compatible_with": ["openai", "langchain", "n8n"],
-                      "rating": 4.8,
-                      "reviews": 312
+                      "compatible_with": ["openai", "langchain", "n8n"]
                     }
                   ]
                 }
@@ -270,7 +268,7 @@
     "/api/cart/add": {
       "post": {
         "summary": "Add product to cart",
-        "description": "Adds a product to the shared global cart. The cart persists in-memory across all sessions (no authentication required).",
+        "description": "Adds a product to your cart. Create the cart first with POST /api/cart.",
         "operationId": "addToCart",
         "requestBody": {
           "required": true,
@@ -308,7 +306,7 @@
             }
           },
           "404": {
-            "description": "Product not found",
+            "description": "Product not found, or unknown or expired cart_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -321,11 +319,49 @@
       }
     },
     "/api/cart": {
+      "post": {
+        "summary": "Create a cart",
+        "description": "Creates your own empty cart. Send its cart_id with every cart and checkout call. A cart expires after one hour without use.",
+        "operationId": "createCart",
+        "responses": {
+          "201": {
+            "description": "Cart created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartCreateResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "query",
+            "required": false,
+            "description": "ID returned by POST /api/cart. Without it, the call uses one cart shared by all callers who send none.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "summary": "View cart",
         "description": "Returns the current cart contents, item count, and total price in USD.",
         "operationId": "getCart",
         "responses": {
+          "404": {
+            "description": "Unknown or expired cart_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Current cart state",
             "content": {
@@ -564,6 +600,16 @@
           }
         },
         "responses": {
+          "404": {
+            "description": "Unknown or expired cart_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Order confirmed",
             "content": {
@@ -651,16 +697,6 @@
               "type": "string"
             },
             "example": ["openai", "langchain", "n8n"]
-          },
-          "rating": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 5,
-            "example": 4.8
-          },
-          "reviews": {
-            "type": "integer",
-            "example": 312
           }
         },
         "required": ["id", "name", "price", "category"]
@@ -735,6 +771,11 @@
       "CartAddRequest": {
         "type": "object",
         "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "ID returned by POST /api/cart. Without it, the call uses one cart shared by all callers who send none.",
+            "example": "3f0c2a9e-5b1d-4c57-9a43-0d6f1e2b7c88"
+          },
           "product_id": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9_-]{1,64}$",
@@ -750,9 +791,32 @@
         },
         "required": ["product_id"]
       },
+      "CartCreateResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "cart_id": {
+            "type": "string",
+            "description": "ID returned by POST /api/cart. Without it, the call uses one cart shared by all callers who send none.",
+            "example": "3f0c2a9e-5b1d-4c57-9a43-0d6f1e2b7c88"
+          }
+        },
+        "required": [
+          "success",
+          "cart_id"
+        ]
+      },
       "CartAddResponse": {
         "type": "object",
         "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "ID returned by POST /api/cart. Without it, the call uses one cart shared by all callers who send none.",
+            "example": "3f0c2a9e-5b1d-4c57-9a43-0d6f1e2b7c88"
+          },
           "success": {
             "type": "boolean",
             "example": true
@@ -798,6 +862,11 @@
       "CheckoutRequest": {
         "type": "object",
         "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "ID returned by POST /api/cart. Without it, the call uses one cart shared by all callers who send none.",
+            "example": "3f0c2a9e-5b1d-4c57-9a43-0d6f1e2b7c88"
+          },
           "email": {
             "type": "string",
             "format": "email",
@@ -872,7 +941,7 @@
         "properties": {
           "series_code": {
             "type": "string",
-            "example": "DG.WZ08-4791.NOMINAL.UMS002"
+            "example": "DG.WZ08-4791.NOMINAL.UMS103"
           },
           "series_name": {
             "type": "string",
@@ -880,7 +949,7 @@
           },
           "unit": {
             "type": "string",
-            "example": "Index (2015 = 100)"
+            "example": "Index 2021 = 100"
           },
           "observations": {
             "type": "array",

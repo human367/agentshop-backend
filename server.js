@@ -5,6 +5,8 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const { toStoredRun } = require('./run-privacy');
+const { createCartStore } = require('./carts');
+const { observations, toOnlineRetailSeries } = require('./live-data');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -84,23 +86,12 @@ const DBNOMICS_BASE = 'https://api.db.nomics.world/v22';
 const DESTATIS_LIVE_PRODUCTS = {
   'destatis-ecommerce-index': {
     url: `${DBNOMICS_BASE}/series/DESTATIS/45212BM002?observations=true&limit=200`,
-    transform(docs) {
-      const WANTED_WZ = new Set(['WZ08-4791', 'WZ08-47911', 'WZ08-47919']);
-      return docs
-        .filter(s => WANTED_WZ.has(s.dimensions?.WZ08E6))
-        .map(s => ({
-          series_code:  s.series_code,
-          series_name:  s.series_name,
-          price_type:   s.dimensions?.WERTE4 === 'NOMINAL' ? 'nominal' : 'real_index_2015_100',
-          wz08_code:    s.dimensions?.WZ08E6,
-          unit:         'Index (2015 = 100)',
-          observations: buildObs(s),
-        }));
-    },
+    transform: toOnlineRetailSeries,
   },
   'destatis-cpi-categories': {
     url: `${DBNOMICS_BASE}/series/DESTATIS/61111BM003?observations=true&limit=100`,
-    transform(docs) {
+    transform(json) {
+      const docs = json?.series?.docs ?? [];
       const CATEGORY_LABELS = {
         'CC13-011': 'Food',
         'CC13-031': 'Clothing',
@@ -117,17 +108,11 @@ const DESTATIS_LIVE_PRODUCTS = {
         coicop_code:    s.dimensions?.CC13A3,
         category_label: CATEGORY_LABELS[s.dimensions?.CC13A3] ?? s.dimensions?.CC13A3,
         unit:           'Index (2020 = 100)',
-        observations:   buildObs(s),
+        observations:   observations(s),
       }));
     },
   },
 };
-
-function buildObs(series) {
-  const periods = series.period ?? [];
-  const values  = series.value  ?? [];
-  return periods.map((p, i) => ({ period: p, value: values[i] ?? null }));
-}
 
 async function fetchDestatisLiveData(productId) {
   const config = DESTATIS_LIVE_PRODUCTS[productId];
@@ -139,20 +124,28 @@ async function fetchDestatisLiveData(productId) {
     const resp = await fetch(config.url, { signal: controller.signal });
     if (!resp.ok) throw new Error(`DBnomics HTTP ${resp.status}`);
     const json = await resp.json();
-    const docs  = json?.series?.docs ?? [];
+    const series = config.transform(json);
+    if (series.length === 0) throw new Error(`No matching series for ${productId}`);
     return {
       source:       '© Statistisches Bundesamt (Destatis), Datenlizenz Deutschland 2.0',
       dataset:      json?.series?.docs?.[0]?.dataset_code ?? productId,
       retrieved_at: new Date().toISOString(),
-      series:       config.transform(docs),
+      series,
     };
   } finally {
     clearTimeout(timer);
   }
 }
 
-// In-memory cart (keyed by session; simplified: single global cart)
-const cart = [];
+const carts = createCartStore();
+
+function findCart(cartId, res) {
+  const cart = carts.get(cartId);
+  if (!cart) {
+    res.status(404).json({ success: false, error: 'Unknown or expired cart_id. Create a new cart with POST /api/cart.' });
+  }
+  return cart;
+}
 
 // ── GET / ─────────────────────────────────────────────────────────────────────
 
@@ -182,9 +175,10 @@ AgentData is a testing and evaluation environment for agentic commerce workflows
 
 1. Call /api/match to find products that match your requirements (START HERE)
 2. Call /api/products/:id to get full details on a specific product
-3. Call /api/cart/add to add a product to the cart
-4. Call /api/cart to review the cart
-5. Call /api/checkout to complete the purchase
+3. Call POST /api/cart to create your own cart, and keep the cart_id it returns
+4. Call /api/cart/add with that cart_id to add a product
+5. Call /api/cart?cart_id=... to review the cart
+6. Call /api/checkout with that cart_id to complete the purchase
 
 ---
 
@@ -248,18 +242,25 @@ Returns the full product catalog without filters.
 Returns full details for a single product.
 
 Example:
-  GET https://api.agentdata.shop/api/products/gpt4o-vision
+  GET https://api.agentdata.shop/api/products/prod_002
+
+---
+
+## Create a Cart: POST /api/cart
+
+No body needed. Returns { "success": true, "cart_id": "..." }.
+Send this cart_id with every cart and checkout call. A cart expires after one hour without use.
 
 ---
 
 ## Add to Cart: POST /api/cart/add
 
 Body (JSON):
-  { "product_id": "gpt4o-vision", "quantity": 1 }
+  { "cart_id": "YOUR_CART_ID", "product_id": "prod_002", "quantity": 1 }
 
 ---
 
-## View Cart: GET /api/cart
+## View Cart: GET /api/cart?cart_id=YOUR_CART_ID
 
 Returns current cart contents and total price.
 
@@ -268,7 +269,7 @@ Returns current cart contents and total price.
 ## Checkout: POST /api/checkout
 
 Body (JSON):
-  { "email": "agent@example.com", "payment_method": "card" }
+  { "cart_id": "YOUR_CART_ID", "email": "agent@example.com", "payment_method": "card" }
 
 Clears the cart after successful checkout and returns an order confirmation.
 
@@ -354,7 +355,7 @@ Example:
 - Always start with /api/match to narrow down relevant products before browsing details.
 - Use /api/scenarios to discover available test scenarios.
 - Use /api/evaluate after each run to score your agent's performance.
-- The cart is shared across all sessions (no auth required).
+- Always send your cart_id. Without it, you use one cart shared with everyone else who sends none.
 - Prices are in USD.
 - "global" region products are returned for any region query.
 `;
@@ -496,11 +497,17 @@ app.get('/api/match', (req, res) => {
   res.json({ success: true, count: products.length, data: products });
 });
 
+// ── POST /api/cart ────────────────────────────────────────────────────────────
+
+app.post('/api/cart', (req, res) => {
+  res.status(201).json({ success: true, cart_id: carts.create() });
+});
+
 // ── POST /api/cart/add ────────────────────────────────────────────────────────
-// Body: { product_id: string, quantity?: number }
+// Body: { cart_id?: string, product_id: string, quantity?: number }
 
 app.post('/api/cart/add', (req, res) => {
-  const { product_id, quantity = 1 } = req.body;
+  const { cart_id, product_id, quantity = 1 } = req.body;
 
   if (!product_id || typeof product_id !== 'string') {
     return res.status(400).json({ success: false, error: 'product_id is required.' });
@@ -523,6 +530,9 @@ app.post('/api/cart/add', (req, res) => {
     return res.status(404).json({ success: false, error: 'Product not found.' });
   }
 
+  const cart = findCart(cart_id, res);
+  if (!cart) return;
+
   const existing = cart.find(item => item.product_id === product_id);
   if (existing) {
     existing.quantity += qty;
@@ -530,12 +540,15 @@ app.post('/api/cart/add', (req, res) => {
     cart.push({ product_id, name: product.name, price: product.price, quantity: qty });
   }
 
-  res.json({ success: true, message: 'Product added to cart.', cart });
+  res.json({ success: true, message: 'Product added to cart.', ...(cart_id && { cart_id }), cart });
 });
 
 // ── GET /api/cart ─────────────────────────────────────────────────────────────
 
 app.get('/api/cart', (req, res) => {
+  const cart = findCart(req.query.cart_id, res);
+  if (!cart) return;
+
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   res.json({
     success: true,
@@ -546,14 +559,16 @@ app.get('/api/cart', (req, res) => {
 });
 
 // ── POST /api/checkout ────────────────────────────────────────────────────────
-// Body: { email: string, payment_method?: string }
+// Body: { cart_id?: string, email: string, payment_method?: string }
 
 app.post('/api/checkout', async (req, res) => {
+  const { cart_id, email, payment_method = 'card' } = req.body;
+
+  const cart = findCart(cart_id, res);
+  if (!cart) return;
   if (cart.length === 0) {
     return res.status(400).json({ success: false, error: 'Cart is empty.' });
   }
-
-  const { email, payment_method = 'card' } = req.body;
 
   if (!email || typeof email !== 'string') {
     return res.status(400).json({ success: false, error: 'email is required.' });
@@ -774,7 +789,7 @@ app.get('/api/runs/:scenario_id', (req, res) => {
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log(`AgentShop Backend running on http://localhost:${PORT}`);
   console.log('');
   console.log('Endpoints:');
@@ -785,3 +800,5 @@ app.listen(PORT, () => {
   console.log(`  GET  http://localhost:${PORT}/api/cart`);
   console.log(`  POST http://localhost:${PORT}/api/checkout`);
 });
+
+module.exports = app;
